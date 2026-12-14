@@ -24,3 +24,6 @@ yarn-error.log
 
 # Platform specific
 .DS_Store
+
+# Réglages locaux de l'agent IA
+.claude/settings.local.json
