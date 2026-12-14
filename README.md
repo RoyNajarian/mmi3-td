@@ -16,5 +16,8 @@ Jusqu'ici, mon application n'utilisait que le serveur HTTP, qui faisait tout pen
 ### Étape 2 : mettre à jour un film depuis TMDB
 J'ai créé un service, app/services/movie_sync_service.ts, qui récupère la fiche d'un film chez TMDB et met à jour ses colonnes en base. Il utilise $dirty de Lucid pour savoir ce qui a changé, n'enregistre que s'il y a des changements, et renvoie la liste des colonnes modifiées avec l'ancienne et la nouvelle valeur. La conversion « film TMDB → modèle » est dans une seule fonction, toMovieAttributes(), utilisée aussi par le seeder. Pour vérifier, j'ai modifié le titre et la popularité du film 1 dans le REPL, puis lancé la synchro : elle a remis les bonnes valeurs, et un deuxième appel n'a rien renvoyé.
 
+### Étape 3 : les jobs de synchronisation
+J'ai créé deux jobs dans la file tmdb. SyncMovie met à jour un film : en cas d'erreur il est retenté avec un délai qui augmente, sauf pour une 404 où il écrit juste un avertissement. SyncAllMovies met en file un SyncMovie par film. J'ai testé depuis le REPL avec le worker lancé : les 99 films ont été traités. Un job par film, c'est pour qu'un film en échec soit retenté seul sans bloquer les autres.
+
 #### Pourquoi une file plutôt qu'une boucle lancée par un cron ?
 Avec une file, chaque film est un job indépendant stocké en base, donc un échec ne bloque pas les autres, il est retenté tout seul et rien n'est perdu si le worker redémarre, alors qu'une boucle s'arrête au premier plantage et que la crontab n'est pas versionnée avec le code.
