@@ -37,6 +37,14 @@ const dbConfig = defineConfig({
          */
         paths: ['database/migrations'],
       },
+
+      /**
+       * Les tables de @adonisjs/queue ne sont pas des modèles de l'application :
+       * on les exclut de la génération de database/schema.ts
+       */
+      schemaGeneration: {
+        excludeTables: ['queue_jobs', 'queue_schedules'],
+      },
     },
 
     /**
