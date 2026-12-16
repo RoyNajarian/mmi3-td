@@ -17,7 +17,13 @@ Jusqu'ici, mon application n'utilisait que le serveur HTTP, qui faisait tout pen
 J'ai créé un service, app/services/movie_sync_service.ts, qui récupère la fiche d'un film chez TMDB et met à jour ses colonnes en base. Il utilise $dirty de Lucid pour savoir ce qui a changé, n'enregistre que s'il y a des changements, et renvoie la liste des colonnes modifiées avec l'ancienne et la nouvelle valeur. La conversion « film TMDB → modèle » est dans une seule fonction, toMovieAttributes(), utilisée aussi par le seeder. Pour vérifier, j'ai modifié le titre et la popularité du film 1 dans le REPL, puis lancé la synchro : elle a remis les bonnes valeurs, et un deuxième appel n'a rien renvoyé.
 
 ### Étape 3 : les jobs de synchronisation
-J'ai créé deux jobs dans la file tmdb. SyncMovie met à jour un film : en cas d'erreur il est retenté avec un délai qui augmente, sauf pour une 404 où il écrit juste un avertissement. SyncAllMovies met en file un SyncMovie par film. J'ai testé depuis le REPL avec le worker lancé : les 99 films ont été traités. Un job par film, c'est pour qu'un film en échec soit retenté seul sans bloquer les autres.
+J'ai créé deux jobs dans la file tmdb. SyncMovie met à jour un film. En cas d'erreur il est retenté avec un délai qui augmente, sauf pour une 404 où il écrit juste un avertissement. SyncAllMovies met en file un SyncMovie par film. J'ai testé depuis le REPL avec le worker lancé, les 99 films ont été traités. Un job par film, c'est pour qu'un film en échec soit retenté seul sans bloquer les autres.
+
+### Étape 4 : planifier la synchronisation
+Dans start/scheduler.ts, j'ai planifié SyncAllMovies chaque nuit à 3h, heure de Paris. C'est le serveur qui enregistre la planification au démarrage, et le worker qui la lance. Avec un id fixe, redémarrer le serveur ne crée pas de doublon. J'ai vérifié avec node ace queue:scheduler:list après deux redémarrages, puis je l'ai déclenchée tout de suite avec trigger() dans le REPL.
+
+### Étape 5 : la commande movies:sync
+J'ai créé la commande commands/movies_sync.ts. Avec un identifiant, elle met le film à jour tout de suite et affiche un tableau des changements, avec les textes longs tronqués. Avec --queue elle met le job en file, et avec --all elle lance la mise à jour complète. Un film déjà à jour affiche un message, et un identifiant inconnu, un film absent de TMDB ou une commande sans argument affichent une erreur avec un code de sortie à 1. J'ai vérifié avec echo $? après chaque erreur.
 
 #### Pourquoi une file plutôt qu'une boucle lancée par un cron ?
 Avec une file, chaque film est un job indépendant stocké en base, donc un échec ne bloque pas les autres, il est retenté tout seul et rien n'est perdu si le worker redémarre, alors qu'une boucle s'arrête au premier plantage et que la crontab n'est pas versionnée avec le code.
