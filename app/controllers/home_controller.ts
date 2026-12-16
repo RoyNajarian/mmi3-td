@@ -12,8 +12,17 @@ const MIN_VOTES_FOR_TOP_RATED = 500
 
 export default class HomeController {
   async index({ inertia }: HttpContext) {
-    const [featured, popular, newest, topRated] = await Promise.all([
-      Movie.query().whereNotNull('backdropPath').orderBy('popularity', 'desc').first(),
+    // "Aujourd'hui" en heure de Paris, au format AAAA-MM-JJ comme la colonne release_date
+    const today = DateTime.now().setZone('Europe/Paris').toISODate()!
+
+    const [featured, popular, newest, topRated, upcoming] = await Promise.all([
+      // La bannière ne met en avant qu'un film déjà sorti
+      Movie.query()
+        .whereNotNull('backdropPath')
+        .whereNotNull('releaseDate')
+        .where('releaseDate', '<=', today)
+        .orderBy('popularity', 'desc')
+        .first(),
 
       Movie.query().orderBy('popularity', 'desc').offset(1).limit(6),
 
@@ -27,6 +36,13 @@ export default class HomeController {
         .where('voteCount', '>=', MIN_VOTES_FOR_TOP_RATED)
         .orderBy('voteAverage', 'desc')
         .limit(6),
+
+      // Les 6 prochaines sorties, de la plus proche à la plus lointaine
+      Movie.query()
+        .where('releaseDate', '>', today)
+        .orderBy('releaseDate', 'asc')
+        .orderBy('popularity', 'desc')
+        .limit(6),
     ])
 
     return inertia.render('home', {
@@ -34,6 +50,7 @@ export default class HomeController {
       popular: MovieTransformer.transform(popular).useVariant('toSummary'),
       newest: MovieTransformer.transform(newest).useVariant('toSummary'),
       topRated: MovieTransformer.transform(topRated).useVariant('toSummary'),
+      upcoming: MovieTransformer.transform(upcoming).useVariant('toUpcoming'),
     })
   }
 }

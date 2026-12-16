@@ -15,6 +15,17 @@ export default class MovieTransformer extends BaseTransformer<Movie> {
     }
   }
 
+  /**
+   * Vignette d'un film à venir : la date en toutes lettres remplace l'année et la note
+   */
+  toUpcoming() {
+    return {
+      ...this.toSummary(),
+      // Ex. "9 décembre 2026", formaté côté serveur : pas de décalage de fuseau dans le navigateur
+      releaseDateLabel: this.resource.releaseDate?.setLocale('fr').toFormat('d LLLL yyyy') ?? null,
+    }
+  }
+
   toObject() {
     return {
       ...this.toSummary(),

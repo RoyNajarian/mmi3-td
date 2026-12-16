@@ -28,5 +28,8 @@ J'ai créé la commande commands/movies_sync.ts. Avec un identifiant, elle met l
 ### Étape 6 : importer les prochaines sorties
 J'ai créé un service, app/services/upcoming_import_service.ts, qui lit les prochaines sorties en France chez TMDB (10 pages maximum) et ne garde que les films qui sortent aujourd'hui ou plus tard. Un film déjà connu est mis à jour au lieu d'être dupliqué. Ce service est utilisé par le job ImportUpcomingMovies, planifié chaque nuit à 2h30 avant la synchro de 3h, par la commande movies:upcoming et par le seeder. Avant l'import il y avait 2 films à venir en base. La commande a ajouté 56 films, et la relancer juste après en a ajouté 0.
 
+### Étape 7 : la section « Prochainement au cinéma »
+Dans HomeController, j'ai ajouté une requête pour les 6 prochaines sorties triées par date, et filtré la bannière pour qu'elle ne montre qu'un film déjà sorti. La date en toutes lettres est formatée côté serveur avec Luxon dans une nouvelle variante du transformer (toUpcoming), pour éviter le décalage de fuseau dans le navigateur. MovieRail a deux options : masquer « Tout voir » et remplacer l'année et la note par un autre texte. Par défaut rien ne change, donc les autres rails gardent leur affichage. Si la liste est vide, le rail ne s'affiche pas.
+
 #### Pourquoi une file plutôt qu'une boucle lancée par un cron ?
 Avec une file, chaque film est un job indépendant stocké en base, donc un échec ne bloque pas les autres, il est retenté tout seul et rien n'est perdu si le worker redémarre, alors qu'une boucle s'arrête au premier plantage et que la crontab n'est pas versionnée avec le code.

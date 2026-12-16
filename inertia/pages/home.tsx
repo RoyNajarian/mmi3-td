@@ -4,15 +4,17 @@ import { type InertiaProps } from '~/types'
 import { Link } from '@adonisjs/inertia/react'
 
 type MovieSummary = Data.Movie.Variants['toSummary']
+type UpcomingMovie = Data.Movie.Variants['toUpcoming']
 
 type PageProps = InertiaProps<{
   featured: Data.Movie | null
   popular: MovieSummary[]
   newest: MovieSummary[]
   topRated: MovieSummary[]
+  upcoming: UpcomingMovie[]
 }>
 
-export default function Home({ featured, popular, newest, topRated }: PageProps) {
+export default function Home({ featured, popular, newest, topRated, upcoming }: PageProps) {
   return (
     <>
       {featured && (
@@ -34,6 +36,13 @@ export default function Home({ featured, popular, newest, topRated }: PageProps)
           </div>
         </section>
       )}
+
+      <MovieRail
+        title="Prochainement au cinéma"
+        movies={upcoming}
+        showAllLink={false}
+        meta={(movie) => (movie.releaseDateLabel ? `Sortie le ${movie.releaseDateLabel}` : 'Date à venir')}
+      />
 
       <MovieRail title="Populaires en ce moment" movies={popular} />
       <MovieRail title="Dernières sorties" movies={newest} />

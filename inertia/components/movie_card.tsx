@@ -1,7 +1,13 @@
 import { type Data } from '@generated/data'
 import { Link } from '@adonisjs/inertia/react'
 
-export default function MovieCard({ movie }: { movie: Data.Movie.Variants['toSummary'] }) {
+type MovieCardProps = {
+  movie: Data.Movie.Variants['toSummary']
+  // Texte affiché sous le titre ; par défaut "année · note"
+  meta?: string
+}
+
+export default function MovieCard({ movie, meta }: MovieCardProps) {
   return (
     <Link route="movies.show" routeParams={{ id: movie.id }}>
       {movie.posterUrl ? (
@@ -10,9 +16,7 @@ export default function MovieCard({ movie }: { movie: Data.Movie.Variants['toSum
         <div className="poster-placeholder">Pas d&apos;affiche</div>
       )}
       <h3>{movie.title}</h3>
-      <p>
-        {movie.releaseYear ?? '—'} · {movie.voteAverage.toFixed(1)}/10
-      </p>
+      <p>{meta ?? `${movie.releaseYear ?? '—'} · ${movie.voteAverage.toFixed(1)}/10`}</p>
     </Link>
   )
 }
