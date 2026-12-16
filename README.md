@@ -25,5 +25,8 @@ Dans start/scheduler.ts, j'ai planifié SyncAllMovies chaque nuit à 3h, heure d
 ### Étape 5 : la commande movies:sync
 J'ai créé la commande commands/movies_sync.ts. Avec un identifiant, elle met le film à jour tout de suite et affiche un tableau des changements, avec les textes longs tronqués. Avec --queue elle met le job en file, et avec --all elle lance la mise à jour complète. Un film déjà à jour affiche un message, et un identifiant inconnu, un film absent de TMDB ou une commande sans argument affichent une erreur avec un code de sortie à 1. J'ai vérifié avec echo $? après chaque erreur.
 
+### Étape 6 : importer les prochaines sorties
+J'ai créé un service, app/services/upcoming_import_service.ts, qui lit les prochaines sorties en France chez TMDB (10 pages maximum) et ne garde que les films qui sortent aujourd'hui ou plus tard. Un film déjà connu est mis à jour au lieu d'être dupliqué. Ce service est utilisé par le job ImportUpcomingMovies, planifié chaque nuit à 2h30 avant la synchro de 3h, par la commande movies:upcoming et par le seeder. Avant l'import il y avait 2 films à venir en base. La commande a ajouté 56 films, et la relancer juste après en a ajouté 0.
+
 #### Pourquoi une file plutôt qu'une boucle lancée par un cron ?
 Avec une file, chaque film est un job indépendant stocké en base, donc un échec ne bloque pas les autres, il est retenté tout seul et rien n'est perdu si le worker redémarre, alors qu'une boucle s'arrête au premier plantage et que la crontab n'est pas versionnée avec le code.
